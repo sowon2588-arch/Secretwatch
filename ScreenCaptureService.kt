@@ -35,8 +35,6 @@ class ScreenCaptureService : Service() {
         const val EXTRA_DATA = "projection_data"
         private const val CHANNEL = "secret_watch_capture"
         private const val NOTIFICATION_ID = 81
-        private val TRIGGER_WORDS = listOf("신성한", "비밀", "신화급", "divine", "디바인", "secret")
-    }
 
     private var projection: MediaProjection? = null
     private var display: VirtualDisplay? = null
@@ -130,15 +128,47 @@ class ScreenCaptureService : Service() {
     }
 
     private fun inspectBanner(raw: String) {
-        val text = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
-            .replace(Regex("\\s+"), " ").trim()
-        val matched = TRIGGER_WORDS.firstOrNull { text.contains(it, ignoreCase = true) } ?: return
-        val now = System.currentTimeMillis()
-        val fingerprint = text.lowercase()
-        if (fingerprint == previousFingerprint && now - previousAlertAt < 60_000) return
-        previousFingerprint = fingerprint
-        previousAlertAt = now
-        sendEmbed(matched, text)
+    val text = raw.lines()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString(" ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
+    val defaultWords = listOf(
+        "신성한",
+        "비밀",
+        "Divine",
+        "디바인",
+        "Secret",
+        "신화급",
+        "전설급"
+    )
+
+    val enabledWords = getSharedPreferences(
+        "secret_watch",
+        Context.MODE_PRIVATE
+    ).getStringSet(
+        "trigger_words",
+        defaultWords.toSet()
+    )?.toList() ?: defaultWords
+
+    val matched = enabledWords.firstOrNull {
+        text.contains(it, ignoreCase = true)
+    } ?: return
+
+    val now = System.currentTimeMillis()
+    val fingerprint = text.lowercase()
+
+    if (
+        fingerprint == previousFingerprint &&
+        now - previousAlertAt < 60_000
+    ) return
+
+    previousFingerprint = fingerprint
+    previousAlertAt = now
+
+    sendEmbed(matched, text)
     }
 
     private fun sendEmbed(word: String, banner: String) {
