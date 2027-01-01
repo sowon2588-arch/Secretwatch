@@ -17,11 +17,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract project ZIP
-        run: |
-          unzip -o SecretWatch_GitHub_AutoBuild.zip -d .
-          test -d app
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
